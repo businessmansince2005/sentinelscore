@@ -19,6 +19,7 @@ import pandas as pd
 import redis.asyncio as redis
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import AliasChoices, BaseModel, Field
 
 from src.features import FEATURE_NAMES, psi_from_distribution, update_and_fetch_online_features
@@ -135,11 +136,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="SentinelScore", version="1.0.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=[item.strip() for item in os.getenv("CORS_ORIGINS", "").split(",") if item.strip()], allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 
 @app.get("/")
 async def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 def predict_with_reasons(runtime: Runtime, features: dict[str, float]) -> tuple[float, float, list[Reason]]:

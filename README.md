@@ -151,7 +151,7 @@ pytest
 python -m src.benchmark
 ```
 
-The benchmark writes `artifacts/benchmark_results.json`. The scoring endpoints are:
+The benchmark writes `artifacts/benchmark_results.json`. The FastAPI root serves a responsive decision console that scores requests against the loaded model and reads live dependency health and PSI drift data. The console does not generate browser-side scores. For a separately hosted UI, set `CORS_ORIGINS` to its exact origin; same-origin deployment needs no CORS setting. The scoring endpoints are:
 
 ```text
 POST /v1/score

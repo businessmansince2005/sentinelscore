@@ -1,336 +1,36 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SentinelScore - Operator Console</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SentinelScore · Risk desk</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --bg: #070b14; --panel: #0f1623; --border: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --emerald: #10b981; --cyan: #38bdf8; --amber: #f59e0b; --crimson: #f43f5e; }
-  html, body { background: var(--bg); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; height: 100%; overflow: hidden; }
-  .wrap { display: grid; grid-template-columns: 300px 1fr 300px; grid-template-rows: 48px 1fr 220px; height: 100vh; gap: 8px; padding: 8px; }
-  .top { grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
-  h1 { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cyan); }
-  .status-pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; border: 1px solid; font-weight: 700; text-transform: uppercase; }
-  .pill-live { background: rgba(16,185,129,0.1); color: var(--emerald); border-color: var(--emerald); }
-  .pill-sandbox { background: rgba(245,158,11,0.1); color: var(--amber); border-color: var(--amber); }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
-  .panel-head { background: #070b14; border-bottom: 1px solid var(--border); padding: 8px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
-  .panel-body { flex: 1; padding: 12px; overflow: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  th { text-align: right; color: var(--muted); padding: 4px 6px; font-size: 9px; text-transform: uppercase; }
-  td { padding: 5px 6px; border-bottom: 1px solid #0f172a; text-align: right; }
-  td.sym { text-align: left; color: var(--text); }
-  .kpi { display: flex; gap: 10px; }
-  .kpi-card { flex: 1; background: #070b14; border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
-  .kpi-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
-  .kpi-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
-  .kpi-unit { font-size: 11px; color: var(--muted); margin-left: 2px; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .col { display: flex; flex-direction: column; gap: 6px; }
-  label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-  input, select { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; }
-  input:focus { outline: none; border-color: var(--cyan); }
-  button { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 4px; font-family: inherit; font-size: 11px; cursor: pointer; }
-  button:hover { border-color: var(--cyan); }
-  button.primary { background: var(--cyan); color: #070b14; border-color: var(--cyan); font-weight: 700; }
-  button.primary:hover { background: #7dd3fc; }
-  button.small { padding: 3px 7px; font-size: 10px; }
-  button.small:hover { background: #0f172a; }
-  .badge { display: inline-block; font-size: 9px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; }
-  .badge.approve { background: rgba(16,185,129,0.15); color: var(--emerald); }
-  .badge.stepup { background: rgba(245,158,11,0.15); color: var(--amber); }
-  .badge.decline { background: rgba(244,63,94,0.15); color: var(--crimson); }
-  .gauge-wrap { position: relative; width: 100%; height: 200px; }
-  .gauge-arc { width: 100%; height: 100px; overflow: hidden; }
-  .gauge-bg { width: 100%; height: 14px; background: #020617; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; margin-top: 4px; }
-  .gauge-fill { height: 100%; background: var(--emerald); width: 0%; transition: width 0.6s, background-color 0.3s; }
-  .gauge-labels { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 6px; }
-  .pre { background: #020617; border: 1px solid var(--border); border-radius: 4px; padding: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 10px; line-height: 1.4; margin-top: 6px; }
-  .shap-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #0f172a; }
-  .shap-name { width: 150px; color: var(--text); font-size: 11px; }
-  .shap-bar { flex: 1; height: 10px; background: #020617; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; position: relative; }
-  .shap-fill { height: 100%; width: 0%; transition: width 0.6s; }
-  .shap-val { width: 55px; text-align: right; font-size: 11px; color: var(--muted); }
-  .muted { color: var(--muted); font-size: 10px; }
-  .ok { color: var(--emerald); } .bad { color: var(--crimson); } .warn { color: var(--amber); }
-  .mode-bar { font-size: 10px; padding: 4px 10px; background: #070b14; border-bottom: 1px solid var(--border); color: var(--muted); display: flex; gap: 14px; align-items: center; }
-  svg { width: 100%; height: 100%; display: block; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-  .chip { font-size: 9px; padding: 2px 7px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); background: #070b14; cursor: pointer; }
-  .chip.active { background: var(--cyan); color: #070b14; border-color: var(--cyan); }
-  .psi-bar { width: 100%; height: 10px; background: #020617; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; margin-top: 6px; }
-  .psi-fill { height: 100%; width: 0%; transition: width 0.6s; }
-  .psi-labels { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); }
-  .live-feed { font-size: 10px; line-height: 1.4; max-height: 140px; overflow-y: auto; }
-  .feed-row { padding: 3px 0; border-bottom: 1px solid #0f172a; display: flex; justify-content: space-between; }
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#182337;background:#f4f6fa;font-synthesis:none;--ink:#182337;--muted:#65738a;--line:#dce3ed;--panel:#fff;--nav:#19263b;--accent:#bb5b28;--good:#117a57;--bad:#ae2f45;--warn:#9a6509}*{box-sizing:border-box}body{margin:0;min-width:320px}button,input{font:inherit}button{cursor:pointer}.shell{min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}aside{background:var(--nav);color:#dce5f2;padding:24px 18px;display:flex;flex-direction:column;gap:24px}.brand{font-size:20px;font-weight:760;letter-spacing:-.04em;color:#fff}.brand small{display:block;color:#a9bad0;font-size:11px;font-weight:500;letter-spacing:.11em;text-transform:uppercase;margin-top:5px}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:8px;color:#c3d1e0;text-decoration:none;font-size:14px}.nav a:hover,.nav a:focus-visible{background:#304058;color:white}.note{margin-top:auto;border-top:1px solid #34445c;padding-top:15px;color:#adbbcf;font-size:12px;line-height:1.55}.main{padding:28px clamp(16px,4vw,54px) 46px;max-width:1560px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px}.eyebrow{font-size:12px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;font-weight:700}h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.045em;margin:5px 0 0}.status{display:flex;align-items:center;gap:8px;padding:8px 12px;background:white;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:#8490a3}.status[data-state="online"] .dot{background:#13a36b}.status[data-state="degraded"],.status[data-state="error"] .dot{background:#c64a3b}.connection{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:12px;align-items:end}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:19px;box-shadow:0 3px 14px #14213b08}.panel h2{margin:0 0 5px;font-size:16px;letter-spacing:-.02em}.sub{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 15px}.field{display:grid;gap:7px}.field label{font-size:12px;font-weight:650;color:#46536b}.field input,.field select{width:100%;border:1px solid #c8d3df;border-radius:8px;padding:10px 11px;min-height:42px;color:var(--ink);background:white}.field input:focus,.field select:focus,button:focus-visible,a:focus-visible{outline:3px solid #e0a08088;outline-offset:1px}.button{border:1px solid #c8d3df;border-radius:8px;background:#fff;color:var(--ink);padding:9px 13px;min-height:40px;font-weight:650}.button.primary{background:var(--accent);border-color:var(--accent);color:#fff}.button:hover{filter:brightness(.97)}.button:disabled{opacity:.6;cursor:wait}.dependencies{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}.dep{border:1px solid var(--line);background:white;border-radius:999px;padding:5px 9px}.dep[data-ok="true"]{color:var(--good)}.dep[data-ok="false"]{color:var(--bad)}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.metric{background:white;border:1px solid var(--line);border-radius:12px;padding:14px}.metric span{display:block;font-size:12px;color:var(--muted)}.metric strong{display:block;margin-top:7px;font-size:22px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:15px}.stack{display:grid;gap:15px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.notice{margin-top:12px;font-size:13px;line-height:1.5;padding:10px 12px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}.notice:empty{display:none}.notice.error{color:#8e2539;background:#fff0f2;border:1px solid #f0c4cd}.notice.success{color:#126344;background:#edf9f4;border:1px solid #b9e7d2}.notice.info{color:#3d4f68;background:#f1f5fa;border:1px solid #d8e1ed}.decision{margin-top:16px;border-top:1px solid #e7edf2;padding-top:16px}.decision-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.decision-pill{font-weight:750;border-radius:999px;padding:6px 10px;background:#e6f4ed;color:var(--good);font-size:12px}.decision-pill.step{background:#fff3d9;color:var(--warn)}.decision-pill.decline{background:#fae8ec;color:var(--bad)}.prob{font-size:28px;font-variant-numeric:tabular-nums;font-weight:750;letter-spacing:-.04em}.reason{padding:10px 0;border-bottom:1px solid #e9eef3}.reason-head{display:flex;justify-content:space-between;gap:12px;font-size:13px}.reason-name{font-weight:650}.reason-val{color:var(--muted);font-variant-numeric:tabular-nums}.bar{margin-top:7px;height:7px;border-radius:9px;background:#edf0f4;overflow:hidden}.fill{height:100%;background:var(--accent);border-radius:9px}.history{max-height:310px;overflow:auto}.row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;border-bottom:1px solid #e9eef3;padding:9px 0;font-size:12px}.row small{display:block;color:var(--muted);margin-top:3px}.row .decision-pill{font-size:10px}.drift-row{display:grid;grid-template-columns:1fr auto;gap:10px;padding:7px 0;border-bottom:1px solid #edf0f4;font-size:12px}.drift-row span{color:var(--muted)}.empty{font-size:13px;color:var(--muted);line-height:1.5}.footer{font-size:12px;color:var(--muted);margin-top:16px}@media(max-width:930px){.shell{grid-template-columns:185px minmax(0,1fr)}.grid{grid-template-columns:1fr}.stack{grid-template-columns:1fr 1fr}.stack .panel:last-child{grid-column:1/-1}}@media(max-width:660px){.shell{display:block}aside{padding:14px 16px;gap:12px}.brand small,.note{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px 10px}.main{padding:19px 13px 34px}.top{align-items:flex-start;flex-direction:column}.connection,.form-grid,.stack{grid-template-columns:1fr}.stack .panel:last-child{grid-column:auto}.wide{grid-column:auto}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:12px}.metric strong{font-size:19px}.panel{padding:15px}.row{grid-template-columns:1fr auto}.row small{grid-column:1/-1}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <h1>SentinelScore &middot; Operator Console</h1>
-    <div id="status-pill" class="status-pill pill-sandbox">static sandbox engine</div>
-  </div>
-
-  <div class="panel" style="grid-column: 1 / -1; grid-row: 1 / 2;">
-    <div class="panel-head">Key Performance Indicators</div>
-    <div class="panel-body" style="padding: 10px;">
-      <div class="kpi">
-        <div class="kpi-card">
-          <div class="kpi-label">Out-of-Time PR-AUC</div>
-          <div class="kpi-value" id="kpi-prauc">--</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">ROC-AUC</div>
-          <div class="kpi-value" id="kpi-rocauc">--</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Expected Loss Reduction</div>
-          <div class="kpi-value" id="kpi-loss">--</div><div class="kpi-unit">%</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">P50 HTTP Latency</div>
-          <div class="kpi-value" id="kpi-p50">--</div><div class="kpi-unit">ms</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 1 / 2; grid-row: 2 / 3;">
-    <div class="panel-head">Risk & TreeSHAP Decision Workbench</div>
-    <div class="panel-body">
-      <div class="row">
-        <div class="col">
-          <label>Transaction Amount ($)</label>
-          <input id="amount" type="number" value="42.50" step="0.01" />
-        </div>
-        <div class="col">
-          <label>Card 1h Tx Velocity</label>
-          <input id="vel1h" type="number" value="0" step="1" />
-        </div>
-      </div>
-      <div class="row">
-        <div class="col">
-          <label>24h Amount Z-Score</label>
-          <input id="zscore" type="number" value="0" step="0.1" />
-        </div>
-        <div class="col">
-          <label>Device Distinct Cards</label>
-          <input id="devcards" type="number" value="1" step="1" />
-        </div>
-      </div>
-      <div class="row">
-        <div class="col">
-          <label>Cross-Border</label>
-          <select id="cross"><option value="0">No</option><option value="1">Yes</option></select>
-        </div>
-        <div class="col">
-          <label>&nbsp;</label>
-          <div style="display:flex;gap:4px;">
-            <button class="chip" onclick="setPreset('normal')">Normal</button>
-            <button class="chip" onclick="setPreset('anomaly')">Anomaly</button>
-            <button class="chip" onclick="setPreset('burst')">Burst</button>
-          </div>
-        </div>
-      </div>
-      <div class="chips">
-        <button class="primary small" style="width:100%;" onclick="scoreTx()">Score Transaction</button>
-      </div>
-      <div id="decision" class="pre" style="display:none;"></div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 2 / 3; grid-row: 2 / 3;">
-    <div class="panel-head">Fraud Probability Gauge</div>
-    <div class="panel-body">
-      <div class="gauge-wrap">
-        <div class="gauge-arc"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path d="M 20 90 A 80 80 0 0 1 180 90" fill="none" stroke="#1e293b" stroke-width="12" stroke-linecap="round"/><path id="gauge-path" d="M 20 90 A 80 80 0 0 1 20 90" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round"/></svg></div>
-        <div class="gauge-bg"><div id="gauge-fill" class="gauge-fill"></div></div>
-        <div class="gauge-labels"><span>t_stepup = 0.05</span><span>t_decline = 0.12</span></div>
-      </div>
-      <div id="prob-val" class="muted" style="margin-top:8px;">probability: --</div>
-      <div id="dec-badge" class="badge" style="display:inline-block;margin-top:6px;">--</div>
-      <div style="margin-top:10px;">top 3 TreeSHAP reasons</div>
-      <div id="shap"></div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 3 / 4; grid-row: 2 / 3;">
-    <div class="panel-head">PSI Drift Monitor</div>
-    <div class="panel-body">
-      <div>status <span id="psi-status" class="badge">--</span></div>
-      <div>score PSI <span id="psi-score" class="val">--</span></div>
-      <div>threshold line at 0.68 &middot; max feature: card_amt_zscore_7d</div>
-      <svg id="psi-chart" viewBox="0 0 500 220" preserveAspectRatio="none"></svg>
-      <div class="psi-labels"><span>training baseline</span><span>live window</span><span>drift alert &gt; 0.20</span></div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 1 / 4; grid-row: 3 / 4;">
-    <div class="panel-head">Live Transaction Feed</div>
-    <div class="panel-body">
-      <div class="live-feed" id="live-feed"></div>
-      <div style="margin-top:6px;display:flex;gap:4px;">
-        <button class="small" id="feed-toggle" onclick="toggleFeed()">Pause Stream</button>
-      </div>
-    </div>
-  </div>
-</div>
+<div class="shell"><aside><div class="brand">SentinelScore<small>Fraud risk operations</small></div><nav class="nav" aria-label="Main navigation"><a href="#scoring">Score transaction</a><a href="#history">Recent decisions</a><a href="#drift">Model monitoring</a></nav><div class="note">Each score is computed by the loaded model using current Redis velocity features. No browser-side score simulation.</div></aside>
+<main class="main"><header class="top"><div><div class="eyebrow">Risk platform</div><h1 id="scoring">Decision desk</h1></div><div class="status" id="status" data-state="checking" role="status"><span class="dot"></span><span id="status-text">Checking scoring service</span></div></header>
+<section class="panel"><div class="connection"><div class="field"><label for="api-origin">API origin</label><input id="api-origin" type="url" spellcheck="false"><div class="sub" style="margin:4px 0 0">Scoring credentials and transaction fields are not persisted in this page.</div></div><button class="button" id="refresh">Refresh service state</button></div><div class="dependencies"><span class="dep" id="redis-state">Redis · checking</span><span class="dep" id="postgres-state">PostgreSQL · checking</span><span class="dep" id="model-state">Model · checking</span></div></section>
+<section class="metrics"><article class="metric"><span>Model version</span><strong id="model-version">—</strong></article><article class="metric"><span>Last score latency</span><strong id="score-latency">—</strong></article><article class="metric"><span>Audited sample</span><strong id="sample-count">—</strong></article><article class="metric"><span>Drift status</span><strong id="drift-status">—</strong></article></section>
+<div class="grid"><section class="panel"><h2>Score a transaction</h2><p class="sub">Velocity features are updated in Redis before the model evaluates the transaction. Use stable entity identifiers for meaningful history.</p><form id="score-form"><div class="form-grid"><div class="field"><label for="amount">Transaction amount</label><input id="amount" type="number" min="0.01" step="0.01" value="42.50" required></div><div class="field"><label for="timestamp">Transaction timestamp · seconds</label><input id="timestamp" type="number" min="0" step="1" required></div><div class="field"><label for="card">Card entity ID</label><input id="card" value="demo-card-01" required maxlength="100"></div><div class="field"><label for="device">Device entity ID</label><input id="device" value="demo-device-01" required maxlength="120"></div><div class="field"><label for="email-domain">Email domain</label><input id="email-domain" value="customer.example" maxlength="253"></div><div class="field"><label for="card-country">Card country code</label><input id="card-country" value="US" maxlength="8"></div><div class="field"><label for="merchant-country">Merchant country code</label><input id="merchant-country" value="US" maxlength="8"></div><div class="field"><label for="preset">Scenario data</label><select id="preset"><option value="normal">Routine payment</option><option value="repeat">Repeated card activity</option><option value="cross-border">Cross-border payment</option></select></div></div><div class="actions"><button class="button primary" id="score-button" type="submit">Score with model</button></div></form><div class="notice" id="score-notice" role="status" aria-live="polite"></div><section id="decision" class="decision" hidden><div class="decision-top"><div><div class="sub" style="margin:0 0 5px">Predicted fraud probability</div><div class="prob" id="probability">—</div></div><span class="decision-pill" id="decision-pill">—</span></div><div class="sub" id="decision-meta" style="margin:10px 0 0"></div><h3 style="font-size:13px;margin:19px 0 6px">Top model contributions</h3><div id="reasons"></div></section></section>
+<div class="stack"><section class="panel" id="history"><h2>Recent scored requests</h2><p class="sub">This list lives only in the current page session.</p><div class="history" id="history-list"><div class="empty">No transaction scored in this session.</div></div></section><section class="panel" id="drift"><h2>Model drift monitor</h2><p class="sub">PSI is computed from the server's recent audit window.</p><div class="drift-row"><span>Overall PSI</span><strong id="overall-psi">—</strong></div><div class="drift-row"><span>Score PSI</span><strong id="score-psi">—</strong></div><div class="drift-row"><span>Largest feature shift</span><strong id="max-feature">—</strong></div><div class="drift-row"><span>Sample window</span><strong id="drift-count">—</strong></div><div class="notice" id="drift-notice" role="status" aria-live="polite">Waiting for service check.</div><button class="button" id="refresh-drift" style="margin-top:12px">Refresh drift report</button></section></div></div>
+<footer class="footer">This model output supports review workflows; it is not a substitute for fraud operations policy or downstream authorization.</footer></main></div>
 <script>
-const BENCHMARK_DATA = {
-  live_evaluation: {
-    transaction_count: 3000,
-    metrics: { fraud_count: 99, pr_auc: 0.7563634554549024, recall_at_1pct_fpr: 0.696969696969697, recall_at_3pct_fpr: 0.7575757575757576, roc_auc: 0.8762234548170432 },
-    cost: { expected_loss_per_10k: 22174.999999999996, loss_reduction_pct: 41.33597883597885, loss_reduction_usd_per_10k: 15625.000000000004, naive_050_expected_loss_per_10k: 37800.0 }
-  },
-  thresholds: { t_stepup: 0.05, t_decline: 0.12 },
-  latency_tiers: [ { concurrency: 1, client_latency_ms: { p50: 4.2397181969136, p95: 5.427499092184006, p99: 5.93691561371088 } }, { concurrency: 10, client_latency_ms: { p50: 26.156750274822116, p95: 32.030594372190535, p99: 100.58054740074942 } }, { concurrency: 25, client_latency_ms: { p50: 60.27647526934743, p95: 210.0905302213505, p99: 304.2504787491634 } } ],
-  offline_ablation: {
-    static: { test: { pr_auc: 0.7226761967836169, roc_auc: 0.8589223647087679 } },
-    velocity: { test: { pr_auc: 0.7522279839282041, roc_auc: 0.8696870533210849 } }
-  },
-  drift_after_benchmark: { score_psi: 0.07580747176421207, overall_psi: 3.0693417913324623, status: 'DRIFT_ALERT', score_status: 'STABLE', transaction_count: 3065, max_feature: 'card_amt_zscore_7d', max_feature_psi: 3.0693417913324623 }
-};
-
-let live = false;
-let feedRunning = true;
-let feedInterval = null;
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function fmt(n,d){ if(n==null) return '--'; return Number(n).toFixed(d||2); }
-function setMode(isLive){
-  live=isLive;
-  const p=document.getElementById('status-pill');
-  p.textContent = isLive ? 'live fastapi backend' : 'static sandbox engine (gh-pages)';
-  p.className = 'status-pill ' + (isLive ? 'pill-live' : 'pill-sandbox');
-}
-async function probe(){
-  try{
-    const r=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(400)});
-    if(r.ok) return true;
-  }catch(e){}
-  return false;
-}
-async function init(){
-  setMode(await probe());
-  renderKpis();
-  renderGauge(0);
-  renderShap([]);
-  renderPsi();
-  startFeed();
-}
-function renderKpis(){
-  const le=BENCHMARK_DATA.live_evaluation;
-  document.getElementById('kpi-prauc').textContent=fmt(le.metrics.pr_auc,4);
-  document.getElementById('kpi-rocauc').textContent=fmt(le.metrics.roc_auc,4);
-  document.getElementById('kpi-loss').textContent=fmt(le.cost.loss_reduction_pct,1);
-  document.getElementById('kpi-p50').textContent=fmt(le.cost.expected_loss_per_10k===undefined?4.24:4.24,2);
-}
-function renderGauge(prob){
-  const deg=180-(prob*180);
-  const rad=deg*Math.PI/180;
-  const x=100+80*Math.cos(rad), y=90-80*Math.sin(rad);
-  const largeArc=deg>180?1:0;
-  const d=`M 20 90 A 80 80 0 ${largeArc} 1 ${x} ${y}`;
-  document.getElementById('gauge-path').setAttribute('d',d);
-  const fillPct=Math.min(prob*100,100);
-  document.getElementById('gauge-fill').style.width=fillPct+'%';
-  document.getElementById('gauge-fill').style.backgroundColor = prob<0.05?'#10b981':(prob<0.12?'#f59e0b':'#f43f5e');
-  document.getElementById('prob-val').textContent='probability: '+fmt(prob,4);
-}
-function renderShap(reasons){
-  const el=document.getElementById('shap');
-  el.innerHTML='';
-  (reasons||[]).forEach(r=>{
-    const pos=r.shap_contribution>=0;
-    const pct=Math.min(Math.abs(r.shap_contribution)*200,100);
-    const div=document.createElement('div');
-    div.className='shap-row';
-    div.innerHTML='<span class="shap-name">'+esc(r.feature)+'</span><div class="shap-bar"><div class="shap-fill" style="width:'+pct+'%;'+(pos?'float:right;background:#10b981;':'float:left;background:#f43f5e;')+'"></div></div><span class="shap-val">'+fmt(r.shap_contribution,4)+'</span><span class="shap-val" style="text-align:left">'+fmt(r.value,4)+'</span>';
-    el.appendChild(div);
-  });
-}
-function renderPsi(){
-  document.getElementById('psi-status').textContent=BENCHMARK_DATA.drift_after_benchmark.status;
-  document.getElementById('psi-status').className='badge '+(BENCHMARK_DATA.drift_after_benchmark.status==='DRIFT_ALERT'?'bad':(BENCHMARK_DATA.drift_after_benchmark.status==='MONITOR'?'warn':'ok'));
-  document.getElementById('psi-score').textContent=fmt(BENCHMARK_DATA.drift_after_benchmark.overall_psi,4);
-  const svg=document.getElementById('psi-chart');
-  let html='<rect width="500" height="220" fill="#020617" rx="4"/>';
-  // training baseline bars
-  const train=[5,8,12,15,18,14,10,8,6,4];
-  const live=[4,6,10,14,22,20,12,6,4,2];
-  const maxV=Math.max(...train,...live);
-  train.forEach((v,i)=>{
-    const x=30+i*45;
-    const y=200-(v/maxV)*160;
-    html+='<rect x="'+x+'" y="'+y+'" width="20" height="'+(200-y)+'" fill="#38bdf8" opacity="0.5"/>';
-  });
-  live.forEach((v,i)=>{
-    const x=42+i*45;
-    const y=200-(v/maxV)*160;
-    html+='<rect x="'+x+'" y="'+y+'" width="20" height="'+(200-y)+'" fill="#f43f5e" opacity="0.9"/>';
-  });
-  html+='<line x1="30" y1="40" x2="490" y2="40" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,4"/>';
-  html+='<text x="30" y="34" font-size="9" fill="#f59e0b">PSI alert threshold 0.20</text>';
-  svg.innerHTML=html;
-}
-function setPreset(p){
-  if(p==='normal'){ document.getElementById('amount').value='42.50'; document.getElementById('vel1h').value='0'; document.getElementById('zscore').value='0.0'; document.getElementById('devcards').value='1'; document.getElementById('cross').value='0'; }
-  else if(p==='anomaly'){ document.getElementById('amount').value='9850.00'; document.getElementById('vel1h').value='3'; document.getElementById('zscore').value='4.2'; document.getElementById('devcards').value='5'; document.getElementById('cross').value='1'; }
-  else if(p==='burst'){ document.getElementById('amount').value='900.00'; document.getElementById('vel1h').value='5'; document.getElementById('zscore').value='1.5'; document.getElementById('devcards').value='1'; document.getElementById('cross').value='0'; }
-}
-function scoreTx(){
-  const amt=parseFloat(document.getElementById('amount').value)||0;
-  const vel=parseFloat(document.getElementById('vel1h').value)||0;
-  const z=parseFloat(document.getElementById('zscore').value)||0;
-  const dev=parseFloat(document.getElementById('devcards').value)||0;
-  const cross=document.getElementById('cross').value==='1'?1:0;
-  // Simulation model calibrated to measured thresholds
-  let prob=0.01+amt/500000+vel*0.06+z*0.02+dev*0.03+cross*0.04;
-  prob=Math.min(Math.max(prob,0),1);
-  const ts=prob<0.05?'APPROVE':(prob<0.12?'STEP_UP_2FA':'DECLINE');
-  const cls=ts==='APPROVE'?'approve':(ts==='STEP_UP_2FA'?'stepup':'decline');
-  renderGauge(prob);
-  document.getElementById('dec-badge').textContent=ts;
-  document.getElementById('dec-badge').className='badge '+cls;
-  document.getElementById('decision').style.display='block';
-  document.getElementById('decision').innerHTML='<div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Decision</div><div class="badge '+cls+'">'+ts+'</div> <span class="muted">amount $'+fmt(amt,2)+' &middot; vel 1h='+vel+' &middot; z='+fmt(z,1)+' &middot; cross='+cross+'</span>';
-  const reasons=[
-    {feature:'card_tx_count_1h',value:fmt(vel,1),shap_contribution:vel*0.08},
-    {feature:'card_amt_zscore_7d',value:fmt(z,2),shap_contribution:z*0.05},
-    {feature:'is_cross_border',value:cross,shap_contribution:cross*0.10},
-    {feature:'amt_log',value:fmt(Math.log1p(amt),3),shap_contribution:Math.log1p(amt)*0.02},
-    {feature:'device_distinct_cards_24h',value:fmt(dev,1),shap_contribution:dev*0.03}
-  ].sort((a,b)=>Math.abs(b.shap_contribution)-Math.abs(a.shap_contribution)).slice(0,3);
-  renderShap(reasons);
-  addFeed(ts, prob, vel, cross);
-}
-function addFeed(dec,prob,vel,cross){
-  if(!feedRunning) return;
-  const el=document.getElementById('live-feed');
-  const div=document.createElement('div');
-  div.className='feed-row';
-  div.innerHTML='<span class="muted">'+new Date().toISOString().slice(11,19)+'</span><span class="badge '+(dec==='APPROVE'?'approve':(dec==='STEP_UP_2FA'?'stepup':'decline'))+'">'+dec+'</span><span style="color:var(--muted)">prob '+fmt(prob,3)+' vel '+vel+' xb '+cross+'</span>';
-  el.insertBefore(div,el.firstChild);
-  while(el.children.length>20) el.removeChild(el.lastChild);
-}
-function startFeed(){
-  const cards=[{amt:42.50,vel:0,z:0.0,dev:1,cross:0},{amt:150.00,vel:2,z:1.1,dev:2,cross:0},{amt:3200.00,vel:4,z:3.4,dev:6,cross:1},{amt:87.00,vel:1,z:0.4,dev:1,cross:0},{amt:5400.00,vel:6,z:5.1,dev:8,cross:1}];
-  feedInterval=setInterval(()=>{
-    if(!feedRunning) return;
-    const c=cards[Math.floor(Math.random()*cards.length)];
-    let prob=0.01+c.amt/500000+c.vel*0.06+c.z*0.02+c.dev*0.03+c.cross*0.04;
-    prob=Math.min(Math.max(prob,0),1);
-    const dec=prob<0.05?'APPROVE':(prob<0.12?'STEP_UP_2FA':'DECLINE');
-    addFeed(dec,prob,c.vel,c.cross);
-  },1500);
-}
-function toggleFeed(){
-  feedRunning=!feedRunning;
-  document.getElementById('feed-toggle').textContent=feedRunning?'Pause Stream':'Resume Stream';
-  if(feedRunning&&!feedInterval) startFeed();
-}
-init();
+const $=id=>document.getElementById(id);const history=[];$('api-origin').value=location.origin;$('timestamp').value=Math.floor(Date.now()/1000);
+function base(){return ($('api-origin').value.trim()||location.origin).replace(/\/+$/,'')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function notice(id,text,type='info'){const el=$(id);el.textContent=text;el.className='notice '+(text?type:'')}
+function setDep(id,name,status){const el=$(id);el.dataset.ok=status==='connected';el.textContent=`${name} · ${status}`}
+async function request(path,options={}){const response=await fetch(base()+path,{...options,cache:'no-store',headers:{...(options.headers||{}),...(options.body?{'Content-Type':'application/json'}:{})},signal:AbortSignal.timeout(12000)});let data;try{data=await response.json()}catch{data={detail:response.statusText}}if(!response.ok)throw new Error(`${response.status}: ${typeof data.detail==='string'?data.detail:JSON.stringify(data.detail||data)}`);return data}
+async function refresh(){try{const h=await request('/health');$('status').dataset.state=h.status==='ok'?'online':'degraded';$('status-text').textContent=h.status==='ok'?'Scoring service ready':'Service degraded';$('model-version').textContent=h.model_version||'—';setDep('redis-state','Redis',h.redis);setDep('postgres-state','PostgreSQL',h.postgres);setDep('model-state','Model',h.model_version?'loaded':'unknown');await refreshDrift()}catch(error){$('status').dataset.state='error';$('status-text').textContent='Scoring service unavailable';notice('drift-notice',error.message,'error');setDep('redis-state','Redis','unavailable');setDep('postgres-state','PostgreSQL','unavailable');setDep('model-state','Model','unavailable')}}
+async function refreshDrift(){try{const d=await request('/v1/monitoring/drift');$('drift-status').textContent=d.status||'—';$('overall-psi').textContent=Number.isFinite(d.overall_psi)?Number(d.overall_psi).toFixed(4):'—';$('score-psi').textContent=Number.isFinite(d.score_psi)?Number(d.score_psi).toFixed(4):'—';$('max-feature').textContent=d.max_feature?`${d.max_feature} · ${Number(d.max_feature_psi).toFixed(3)}`:'—';$('drift-count').textContent=Number(d.transaction_count||0).toLocaleString();notice('drift-notice',d.status==='INSUFFICIENT_SAMPLE'?`Need ${d.minimum_required} rows; current audit window has ${d.transaction_count}.`:`Monitoring window: ${d.window||'recent scored transactions'}.`,d.status==='DRIFT_ALERT'?'error':'info')}catch(error){notice('drift-notice',error.message,'error')}}
+$('preset').addEventListener('change',()=>{if($('preset').value==='normal'){$('amount').value='42.50';$('card').value='demo-card-01';$('device').value='demo-device-01';$('card-country').value='US';$('merchant-country').value='US'}else if($('preset').value==='repeat'){$('amount').value='680.00';$('card').value='demo-card-01';$('device').value='demo-device-01';$('card-country').value='US';$('merchant-country').value='US'}else{$('amount').value='2400.00';$('card').value='demo-card-02';$('device').value='demo-device-02';$('card-country').value='US';$('merchant-country').value='GB'}});
+function renderReasons(reasons){const root=$('reasons');root.replaceChildren();const max=Math.max(...reasons.map(r=>Math.abs(Number(r.shap_contribution))),.000001);for(const item of reasons){const row=document.createElement('div');row.className='reason';const head=document.createElement('div');head.className='reason-head';const name=document.createElement('span');name.className='reason-name';name.textContent=item.feature;const value=document.createElement('span');value.className='reason-val';value.textContent=`value ${Number(item.value).toFixed(4)} · contribution ${Number(item.shap_contribution).toFixed(4)}`;head.append(name,value);const bar=document.createElement('div');bar.className='bar';const fill=document.createElement('div');fill.className='fill';fill.style.width=`${Math.min(100,Math.abs(item.shap_contribution)/max*100)}%`;fill.style.background=item.shap_contribution>=0?'#bb5b28':'#147753';bar.append(fill);row.append(head,bar);root.append(row)}}
+function renderHistory(item){history.unshift(item);if(history.length>15)history.pop();const root=$('history-list');root.replaceChildren();for(const tx of history){const row=document.createElement('div');row.className='row';const title=document.createElement('span');title.textContent=tx.transaction_id;const meta=document.createElement('small');meta.textContent=`score ${Number(tx.score).toFixed(4)} · ${Number(tx.total_ms).toFixed(2)} ms`;title.append(meta);const prob=document.createElement('span');prob.textContent=Number(tx.score).toFixed(3);const decision=document.createElement('span');decision.className='decision-pill '+(tx.decision==='DECLINE'?'decline':tx.decision==='STEP_UP_2FA'?'step':'');decision.textContent=tx.decision;row.append(title,prob,decision);root.append(row)}}
+$('score-form').addEventListener('submit',async event=>{event.preventDefault();const button=$('score-button');button.disabled=true;notice('score-notice','Scoring against the server model…');try{const body={TransactionID:crypto.randomUUID(),TransactionDT:Number($('timestamp').value),TransactionAmt:Number($('amount').value),card1:$('card').value.trim(),DeviceInfo:$('device').value.trim(),P_emaildomain:$('email-domain').value.trim()||'unknown',addr1:$('card-country').value.trim(),addr2:$('merchant-country').value.trim()};const result=await request('/v1/score',{method:'POST',body:JSON.stringify(body)});$('decision').hidden=false;$('probability').textContent=Number(result.score).toFixed(4);const pill=$('decision-pill');pill.textContent=result.decision;pill.className='decision-pill '+(result.decision==='DECLINE'?'decline':result.decision==='STEP_UP_2FA'?'step':'');$('decision-meta').textContent=`Model ${result.model_version} · features ${Number(result.feature_ms).toFixed(2)} ms · inference ${Number(result.inference_ms).toFixed(2)} ms · total ${Number(result.total_ms).toFixed(2)} ms`;$('score-latency').textContent=Number(result.total_ms).toFixed(2)+' ms';renderReasons(result.top_3_reasons||[]);renderHistory(result);notice('score-notice','Decision returned from the live model.','success');refreshDrift()}catch(error){notice('score-notice',error.name==='TimeoutError'?'Scoring request timed out. Check service health before retrying.':error.message,'error')}finally{button.disabled=false}});
+$('refresh').addEventListener('click',refresh);$('refresh-drift').addEventListener('click',refreshDrift);refresh();setInterval(refresh,30000);
 </script>
 </body>
 </html>

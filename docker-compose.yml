@@ -7,6 +7,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       DATABASE_URL: postgresql://sentinel:sentinel@postgres:5432/sentinelscore
       ARTIFACT_DIR: /app/artifacts
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
     ports:
       - "8002:8000"
     volumes:
