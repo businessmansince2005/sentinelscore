@@ -18,12 +18,14 @@ import numpy as np
 import pandas as pd
 import redis.asyncio as redis
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
 from pydantic import AliasChoices, BaseModel, Field
 
 from src.features import FEATURE_NAMES, psi_from_distribution, update_and_fetch_online_features
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = Path(os.getenv("ARTIFACT_DIR", ROOT / "artifacts"))
+STATIC_DIR = ROOT / "static"
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6381/0")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://sentinel:sentinel@localhost:5434/sentinelscore")
 EMAIL_RISK_KEY = "sentinelscore:email_domain_risk"
@@ -133,6 +135,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="SentinelScore", version="1.0.0", lifespan=lifespan)
+
+
+@app.get("/")
+async def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 def predict_with_reasons(runtime: Runtime, features: dict[str, float]) -> tuple[float, float, list[Reason]]:

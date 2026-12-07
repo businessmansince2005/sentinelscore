@@ -102,10 +102,12 @@ def test_card_testing_velocity_burst_escalates(metadata: dict) -> None:
         start = time.time()
         responses = []
         for index in range(5):
+            # card-testing burst: rapid small authorizations followed by a high-value drain.
+            amount = 4.0 + index if index < 4 else 900.0
             payload = {
                 "TransactionID": f"{card}-{index}",
                 "TransactionDT": start + index * 90.0,
-                "TransactionAmt": 4.0 + index,
+                "TransactionAmt": amount,
                 "card1": card,
                 "DeviceInfo": device,
                 "P_emaildomain": "gmail.com",

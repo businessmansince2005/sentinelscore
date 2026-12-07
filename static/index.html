@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SentinelScore - Fraud Scoring Console</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f172a; color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; overflow: hidden; }
+  .wrap { display: grid; grid-template-columns: 260px 1fr 300px; grid-template-rows: 46px 1fr 220px; height: 100vh; gap: 8px; padding: 8px; }
+  .top { grid-column: 1 / -1; background: #1e293b; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+  h1 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #22d3ee; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; }
+  .pill.live { color: #22c55e; border-color: #22c55e; }
+  .pill.off { color: #ef4444; border-color: #ef4444; }
+  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-head { background: #0f172a; border-bottom: 1px solid #334155; padding: 8px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
+  .panel-body { flex: 1; padding: 12px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: right; color: #64748b; padding: 4px 6px; font-size: 10px; text-transform: uppercase; }
+  td { padding: 5px 6px; border-bottom: 1px solid #0f172a; text-align: right; }
+  td.sym { text-align: left; width: 44%; color: #e2e8f0; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .col { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select { background: #0f172a; border: 1px solid #334155; color: #e2e8f0; padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 12px; }
+  input:focus { outline: none; border-color: #22d3ee; }
+  button { background: #0f172a; border: 1px solid #334155; color: #e2e8f0; padding: 6px 10px; border-radius: 4px; font-family: inherit; font-size: 12px; cursor: pointer; }
+  button:hover { border-color: #22d3ee; }
+  button.primary { background: #22d3ee; color: #0f172a; border-color: #22d3ee; font-weight: 700; }
+  button.primary:hover { background: #67e8f9; }
+  button.small { padding: 4px 8px; font-size: 11px; }
+  button.small:hover { background: #1e293b; }
+  .badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; margin-left:6px; }
+  .badge.approve { background: #22c55e; color: #0f172a; }
+  .badge.stepup { background: #f59e0b; color: #0f172a; }
+  .badge.decline { background: #ef4444; color: #ffffff; }
+  .gauge { height: 10px; background: #020617; border: 1px solid #1e293b; border-radius: 5px; overflow: hidden; margin-top: 6px; }
+  .gauge-fill { height: 100%; width: 0%; background: #22c55e; transition: width 0.3s, background-color 0.3s; }
+  .pre { background: #020617; border: 1px solid #1e293b; border-radius: 4px; padding: 10px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 11px; line-height: 1.4; margin-top: 6px; }
+  .shap-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #0f172a; }
+  .shap-name { width: 150px; color: #cbd5e1; font-size: 11px; }
+  .shap-bar { flex: 1; height: 10px; background: #020617; border: 1px solid #1e293b; border-radius: 4px; overflow: hidden; position: relative; }
+  .shap-fill { height: 100%; background: #3b82f6; width: 0%; transition: width 0.5s; }
+  .shap-val { width: 55px; text-align: right; font-size: 11px; color: #94a3b8; }
+  .muted { color: #64748b; font-size: 11px; }
+  .ok { color: #22c55e; } .bad { color: #ef4444; } .warn { color: #f59e0b; }
+  .mode-bar { font-size: 11px; padding: 4px 10px; background: #0f172a; border-bottom: 1px solid #334155; color: #94a3b8; display: flex; gap: 14px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>SentinelScore &middot; Fraud Scoring Console</h1>
+    <div id="mode" class="pill off">sandbox</div>
+  </div>
+
+  <div class="mode-bar" id="modeBar" style="display:none;">
+    <span id="modeLabel">mode: sandbox</span>
+    <span id="backendInfo">backend unreachable - sample playback</span>
+  </div>
+
+  <div class="panel" style="grid-column: 1 / 2; grid-row: 2 / 3;">
+    <div class="panel-head">Transaction Input</div>
+    <div class="panel-body">
+      <div class="row">
+        <div class="col">
+          <label>Amount</label>
+          <input id="amount" type="number" value="42.50" step="0.01" />
+        </div>
+        <div class="col">
+          <label>Card ID</label>
+          <input id="card" value="card-normal" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <label>Device ID</label>
+          <input id="device" value="device-normal" />
+        </div>
+        <div class="col">
+          <label>Email Domain</label>
+          <input id="email" value="gmail.com" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <label>Card Country</label>
+          <input id="addr1" value="1" />
+        </div>
+        <div class="col">
+          <label>Merchant Country</label>
+          <input id="addr2" value="1" />
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button class="small primary" onclick="runPreset('normal')">Normal Cardholder Purchase</button>
+        <button class="small warn" onclick="runPreset('anomaly')">High-Amount Cross-Border Anomaly</button>
+        <button class="small danger" onclick="runPreset('burst')">Simulate 5-Tx Card-Testing Burst</button>
+        <button class="small" onclick="runScore()">score</button>
+        <button class="small" onclick="clearTrace()">clear</button>
+      </div>
+      <div id="statusLine" class="muted" style="margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 2 / 3; grid-row: 2 / 3;">
+    <div class="panel-head">Decision &amp; Reasons</div>
+    <div class="panel-body">
+      <div>score <span id="scoreVal" class="val">--</span></div>
+      <div>decision <span id="decisionVal" class="val badge">--</span></div>
+      <div>model version <span id="modelVer" class="val">--</span></div>
+      <div class="gauge" style="margin-top:8px;"><div id="gaugeFill" class="gauge-fill"></div></div>
+      <div style="margin-top:8px;">top 3 SHAP reasons</div>
+      <div id="shap" style="font-size:11px;"></div>
+      <div class="muted" id="latency">feature -- ms &middot; inference -- ms &middot; total -- ms</div>
+      <div class="muted" id="scoreTs">--</div>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 3 / 4; grid-row: 2 / 3;">
+    <div class="panel-head">PSI Drift Telemetry (/v1/monitoring/drift)</div>
+    <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+      <div>status <span id="driftStatus" class="val">--</span></div>
+      <div>score PSI <span id="scorePsi" class="val">--</span></div>
+      <div>overall PSI <span id="overallPsi" class="val">--</span></div>
+      <div>audited rows <span id="driftRows" class="val">--</span></div>
+      <div id="featurePsi" style="font-size:11px;"></div>
+      <div class="muted" id="driftTs">--</div>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 1 / 4; grid-row: 3 / 4;">
+    <div class="panel-head">Trace</div>
+    <div class="panel-body" id="trace" style="font-size:11px; line-height:1.4; max-height:180px; overflow-y:auto;"></div>
+  </div>
+</div>
+<script>
+const API = window.location.origin;
+let live = false;
+let burstRunning = false;
+function log(msg,cls=''){
+  const el=document.getElementById('trace');
+  const div=document.createElement('div');
+  div.style.padding='2px 0';
+  div.style.borderBottom='1px solid #0f172a';
+  div.innerHTML = '<span class="muted">'+new Date().toISOString().slice(11,23)+'</span> '+(cls?'<span class="'+cls+'">':'')+esc(msg)+(cls?'</span>':'');
+  el.insertBefore(div, el.firstChild);
+  while(el.children.length>40) el.removeChild(el.lastChild);
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmt(n,d){ if(n==null) return '--'; return Number(n).toFixed(d||2); }
+function setMode(isLive){
+  live=isLive;
+  const m=document.getElementById('modeEl');
+  const ml=document.getElementById('modeLabel');
+  const bi=document.getElementById('backendInfo');
+  const bar=document.getElementById('modeBar');
+  if(isLive){ m.textContent='live'; m.className='pill live'; ml.textContent='mode: live'; bar.style.display='flex'; bi.textContent='backend reachable - live API calls'; }
+  else { m.textContent='sandbox'; m.className='pill off'; ml.textContent='mode: sandbox'; bar.style.display='flex'; bi.textContent='backend unreachable - sample playback from artifacts/'; }
+}
+async function probe(){
+  try{
+    const r=await fetch(API+'/health',{cache:'no-store'});
+    if(r.ok) return true;
+  }catch(e){}
+  return false;
+}
+async function init(){
+  setMode(await probe());
+  if(live){ loadDrift(); }
+}
+async function loadDrift(){
+  try{
+    const r=await fetch(API+'/v1/monitoring/drift',{cache:'no-store'});
+    if(r.ok){ renderDrift(await r.json()); }
+  }catch(e){}
+  setTimeout(loadDrift, 3000);
+}
+function renderDrift(d){
+  document.getElementById('driftStatus').textContent=d.status||'--';
+  document.getElementById('driftStatus').className='val '+(d.status==='STABLE'?'ok':(d.status==='MONITOR'?'warn':'bad'));
+  document.getElementById('scorePsi').textContent=fmt(d.score_psi);
+  document.getElementById('overallPsi').textContent=fmt(d.overall_psi);
+  document.getElementById('driftRows').textContent=d.transaction_count;
+  document.getElementById('driftTs').textContent=new Date().toISOString();
+  const fp=document.getElementById('featurePsi');
+  fp.innerHTML='';
+  const f=d.feature_psi||{};
+  Object.entries(f).forEach(([k,v])=>{
+    const div=document.createElement('div');
+    div.innerHTML='<span style="color:#94a3b8">'+esc(k)+'</span> <span style="float:right;color:#cbd5e1">'+fmt(v)+'</span>';
+    fp.appendChild(div);
+  });
+}
+function setStatus(txt,cls){ const el=document.getElementById('statusLine'); el.textContent=txt; el.className='muted '+(cls||''); }
+function showResult(j){
+  document.getElementById('scoreVal').textContent=fmt(j.score,4);
+  document.getElementById('scoreVal').className='val '+(j.decision==='APPROVE'?'ok':(j.decision==='STEP_UP_2FA'?'warn':'bad'));
+  const dv=document.getElementById('decisionVal');
+  dv.textContent=j.decision;
+  dv.className='val badge '+(j.decision==='APPROVE'?'approve':(j.decision==='STEP_UP_2FA'?'stepup':'decline'));
+  document.getElementById('modelVer').textContent=j.model_version||'--';
+  const g=document.getElementById('gaugeFill');
+  g.style.width=(Math.min(Math.max(j.score*100,0),100))+'%';
+  g.style.backgroundColor = j.decision==='APPROVE'?'#22c55e':(j.decision==='STEP_UP_2FA'?'#f59e0b':'#ef4444');
+  document.getElementById('latency').innerHTML='feature '+fmt(j.feature_ms)+' ms &middot; inference '+fmt(j.inference_ms)+' ms &middot; total '+fmt(j.total_ms)+' ms';
+  document.getElementById('scoreTs').textContent=new Date().toISOString();
+  const sh=document.getElementById('shap');
+  sh.innerHTML='';
+  (j.top_3_reasons||[]).forEach(r=>{
+    const dir=r.shap_contribution>=0?'right':'left';
+    const pct=Math.min(Math.abs(r.shap_contribution)*100,100);
+    const div=document.createElement('div');
+    div.className='shap-row';
+    div.innerHTML='<span class="shap-name">'+esc(r.feature)+'</span><div class="shap-bar"><div class="shap-fill" style="width:'+pct+'%;'+(dir==='right'?'float:right;':'float:left;')+'background:'+(r.shap_contribution>=0?'#22c55e':'#ef4444')+';"></div></div><span class="shap-val">'+fmt(r.shap_contribution,4)+'</span><span class="shap-val" style="text-align:left">'+fmt(r.value,4)+'</span>';
+    sh.appendChild(div);
+  });
+  log('POST /v1/score -> '+j.decision+' score='+fmt(j.score,4),'ok');
+}
+function clearTrace(){ document.getElementById('trace').innerHTML=''; setStatus(''); }
+async function runScore(){
+  const body={
+    TransactionID:'console-'+Date.now(),
+    TransactionDT:Date.now(),
+    TransactionAmt:parseFloat(document.getElementById('amount').value)||0,
+    card1:document.getElementById('card').value,
+    DeviceInfo:document.getElementById('device').value,
+    P_emaildomain:document.getElementById('email').value,
+    addr1:document.getElementById('addr1').value,
+    addr2:document.getElementById('addr2').value
+  };
+  setStatus('scoring...','');
+  const t0=performance.now();
+  try{
+    const r=await fetch(API+'/v1/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+    const j=await r.json();
+    const lat=((performance.now()-t0)*1000).toFixed(1);
+    setStatus('status '+r.status+' ('+lat+' ms)', r.ok?'ok':'bad');
+    showResult(j);
+  }catch(e){
+    setStatus('request failed','bad'); log('score error: '+String(e),'bad');
+  }
+}
+async function burst(){
+  if(burstRunning) return;
+  burstRunning=true;
+  const card='card-burst-'+Date.now();
+  document.getElementById('card').value=card;
+  setStatus('burst: sending 5 sequential transactions on '+card,'');
+  for(let i=0;i<5;i++){
+    document.getElementById('amount').value= (i<4 ? (4+i) : 850).toFixed(2);
+    document.getElementById('addr2').value= i<4 ? '1' : '4';
+    await runScore();
+    await new Promise(r=>setTimeout(r,600));
+  }
+  burstRunning=false;
+  setStatus('burst complete - velocity escalated','');
+}
+function runPreset(kind){
+  if(kind==='normal'){
+    document.getElementById('amount').value='42.50';
+    document.getElementById('card').value='card-normal';
+    document.getElementById('device').value='device-normal';
+    document.getElementById('email').value='gmail.com';
+    document.getElementById('addr1').value='1';
+    document.getElementById('addr2').value='1';
+    setStatus('normal cardholder purchase - expects APPROVE','');
+    runScore();
+  } else if(kind==='anomaly'){
+    document.getElementById('amount').value='9850.00';
+    document.getElementById('card').value='card-anomaly';
+    document.getElementById('device').value='device-new';
+    document.getElementById('email').value='burner.example';
+    document.getElementById('addr1').value='1';
+    document.getElementById('addr2').value='4';
+    setStatus('high-amount cross-border anomaly - expects STEP_UP_2FA / DECLINE','');
+    runScore();
+  } else if(kind==='burst'){
+    burst();
+  }
+}
+init();
+</script>
+</body>
+</html>
