@@ -107,7 +107,7 @@ def generate_transactions(path: Path = TRANSACTION_FILE) -> pd.DataFrame:
     is_fraud = rng.random(base_count) < (1.0 / (1.0 + np.exp(-(intercept + risk_factors))))
 
     burst_count = BURST_GROUPS * BURST_SIZE
-    burst_cards = rng.integers(0, CARD_COUNT, size=burst_count)
+    burst_cards = rng.integers(0, CARD_COUNT, size=BURST_GROUPS).repeat(BURST_SIZE)
     burst_starts = rng.uniform(0.0, SECONDS_90_DAYS - 7200.0, size=BURST_GROUPS)
     burst_offsets = np.stack([np.r_[0.0, np.cumsum(rng.integers(35, 150, size=BURST_SIZE - 1))] for _ in range(BURST_GROUPS)])
     burst_dt = (burst_starts[:, None] + burst_offsets).reshape(-1)
@@ -115,8 +115,8 @@ def generate_transactions(path: Path = TRANSACTION_FILE) -> pd.DataFrame:
     for group in range(BURST_GROUPS):
         rows = slice(group * BURST_SIZE, (group + 1) * BURST_SIZE)
         card_mean = np.exp(card_log_mean[burst_cards[rows][0]])
-        burst_amount[rows[:5]] = rng.uniform(1.0, 12.0, size=5)
-        burst_amount[rows[5:]] = np.clip(card_mean * rng.uniform(4.0, 9.0, size=3), 250.0, 12_000.0)
+        burst_amount[rows.start:rows.start + 5] = rng.uniform(1.0, 12.0, size=5)
+        burst_amount[rows.start + 5:rows.stop] = np.clip(card_mean * rng.uniform(4.0, 9.0, size=3), 250.0, 12_000.0)
     burst_domains = rng.choice(SUSPICIOUS_DOMAINS, size=burst_count)
     burst_devices = np.array([f"ring_{idx % RING_DEVICE_COUNT}" for idx in range(BURST_GROUPS)]).repeat(BURST_SIZE)
     burst_ips = np.array([f"203.0.{idx % 110}.0/24" for idx in range(BURST_GROUPS)]).repeat(BURST_SIZE)
